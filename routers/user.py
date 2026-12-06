@@ -36,3 +36,14 @@ async def register(user_data:UserRequest,db:AsyncSession=Depends(get_db)):
     #    }
     response_data=UserAuthResponse(token=new_token,user_info=UserInforResponse.model_validate(new_user))#model_validate()方法将orm模型提取出所需要表达的数据来
     return response.success_response("注册成功",data=response_data)
+
+#用户登录功能
+@router.post("/login")
+async def login(login_user:UserRequest,db:AsyncSession=Depends(get_db)):
+    loginuser=await user.Authenticate_login(db,login_user.username,login_user.password)
+    if not loginuser:
+        raise HTTPException(status_code=starlette.status.HTTP_401_UNAUTHORIZED,detail="用户名或密码错误")
+    #登录成功的话就更新token
+    new_token=await user.create_token(db,loginuser.id)
+    response_data=UserAuthResponse(token=new_token,user_info=UserInforResponse.model_validate(loginuser))
+    return response.success_response("登录成功",data=response_data)

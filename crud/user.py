@@ -7,7 +7,7 @@ from sqlalchemy import select, func, update
 
 from models.user import User, UserToken
 from schemas.user import UserRequest
-from utils.security import get_hash_password
+from utils.security import get_hash_password, verify_password
 
 #由用户名判断是否存在这个用户
 async def get_user_by_username(db: AsyncSession, username: str):
@@ -45,3 +45,16 @@ async def create_token(db:AsyncSession,user_id:int):
         db.add(user_token)
         await db.commit()
     return token
+
+#验证登录
+async def Authenticate_login(db:AsyncSession,username:str,password:str):
+    #验证用户是否存在
+    user=await get_user_by_username(db,username)
+    if not user:
+        return None
+    #验证密码
+    result=verify_password(password,user.password)
+    if not result:
+        return None
+    #都合格了就返回这个用户
+    return user
