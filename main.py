@@ -9,9 +9,15 @@ from fastapi import FastAPI
 from pip._internal.network import auth
 
 from routers import news,user
-from fastapi.middleware.cors import CORSMiddleware#前后端不同源是不可以相通的，即前端无法访问后端，然后我们可以借助CORS中间件来解决
+from fastapi.middleware.cors import CORSMiddleware
+
+from utils.exception_handlers import register_exception_handlers
+#前后端不同源是不可以相通的，即前端无法访问后端，然后我们可以借助CORS中间件来解决
 #就是允许哪些前端网址可以访问后端，同源的三个要求是：端口，域名，协议相同
 app=FastAPI()
+
+#注册异常处理器，以后有异常，都是它来接管
+register_exception_handlers(app)
 
 @app.get('/')
 def hello_world():
