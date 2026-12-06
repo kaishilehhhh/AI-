@@ -1,6 +1,6 @@
 #提交所有的异常处理函数
 
-
+#全局的异常处理器只是搬运和格式化，具体的业务错误还得你自己写清楚message，它只是可以捕捉到你raise的异常，然后给你包装输出出去
 from fastapi import HTTPException
 
 from utils.exception import general_exception_handler, http_exception_handler, integrity_error_handler, sqlalchemy_error_handler

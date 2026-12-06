@@ -2,11 +2,13 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from config.db_config import get_db
+from models.user import User
 from schemas.user import UserAuthResponse, UserInforResponse, UserInformation, UserRequest
 from crud import user
 import starlette.status
 
 from utils import response
+from utils.auth import get_current_user
 
 #用户路由
 router = APIRouter(prefix="/api/user", tags=["user"])
@@ -47,3 +49,8 @@ async def login(login_user:UserRequest,db:AsyncSession=Depends(get_db)):
     new_token=await user.create_token(db,loginuser.id)
     response_data=UserAuthResponse(token=new_token,user_info=UserInforResponse.model_validate(loginuser))
     return response.success_response("登录成功",data=response_data)
+
+@router.get("/info")
+#获取用户的具体信息做法：封装crud方法-》功能整合成一个工具函数-》路由导入使用：依赖注入
+async def get_user_info(user:User=Depends(get_current_user)):
+    return response.success_response("获取用户信息成功",data=UserInforResponse.model_validate(user))

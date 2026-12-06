@@ -58,3 +58,16 @@ async def Authenticate_login(db:AsyncSession,username:str,password:str):
         return None
     #都合格了就返回这个用户
     return user
+
+#验证token有效->返回用户
+async def get_user_by_token(db:AsyncSession,token:str):
+    query=select(UserToken).where(UserToken.token==token)
+    result=await db.execute(query)
+    db_token=result.scalar_one_or_none()#查询到的数据库中的token类
+    if not db_token or db_token.expires_at<datetime.now():#如果没有token或者token已经过期
+        return None
+    query=select(User).where(User.id==db_token.user_id)#有效就通过id来查询用户
+    result=await db.execute(query)
+    return result.scalar_one_or_none()
+    
+    
