@@ -1,0 +1,38 @@
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from config.db_config import get_db
+from schemas.user import UserAuthResponse, UserInforResponse, UserInformation, UserRequest
+from crud import user
+import starlette.status
+
+from utils import response
+
+#用户路由
+router = APIRouter(prefix="/api/user", tags=["user"])
+
+#用户注册功能
+@router.post("/register")
+#用了一个请求体参数，请求体参数是进行提交数据修改数据采用的
+#思路：检查用户是否已经存在-》不存在的话创建用户-》生成token-》响应结果
+async def register(user_data:UserRequest,db:AsyncSession=Depends(get_db)):
+    exiting_user=await user.get_user_by_username(db,user_data.username)
+    if exiting_user:
+        raise HTTPException(status_code=starlette.status.HTTP_400_BAD_REQUEST,detail="用户已经存在")
+    new_user=await user.create_user(db,user_data)
+    new_token=await user.create_token(db,new_user.id)
+    #return {
+    #        "code": 200,
+    #       "message": "注册成功",
+    #        "data": {
+    #           "token": new_token,
+    #            "userInfo": {
+    #               "id": new_user.id,
+    #                "username": new_user.username,
+    #                "bio": new_user.bio,
+    #                "avatar":new_user.avatar
+    #                }
+    #            }
+    #    }
+    response_data=UserAuthResponse(token=new_token,user_info=UserInforResponse.model_validate(new_user))#model_validate()方法将orm模型提取出所需要表达的数据来
+    return response.success_response("注册成功",data=response_data)
