@@ -3,7 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from config.db_config import get_db
 from models.user import User
-from schemas.user import UserAuthResponse, UserInforResponse, UserInformation, UserRequest
+from schemas.user import UpdateUserInfo, UpdateUserPassword, UserAuthResponse, UserInforResponse, UserInformation, UserRequest
 from crud import user
 import starlette.status
 
@@ -54,3 +54,19 @@ async def login(login_user:UserRequest,db:AsyncSession=Depends(get_db)):
 #获取用户的具体信息做法：封装crud方法-》功能整合成一个工具函数-》路由导入使用：依赖注入
 async def get_user_info(user:User=Depends(get_current_user)):
     return response.success_response("获取用户信息成功",data=UserInforResponse.model_validate(user))
+
+
+@router.put("/update")
+#验证token有效-》更新用户信息（用户提交的信息put-》用Pydantic来接受参数更新数据库）-》展示用户信息
+async def update_user_info(update_user:UpdateUserInfo,users:User=Depends(get_current_user),db:AsyncSession=Depends(get_db)):
+    new_user=await user.update_user(db,users.username,update_user)
+    return response.success_response("更新用户信息成功",data=UserInforResponse.model_validate(new_user))
+
+#修改密码:先验证token有效-》验证旧密码-》修改密码-》返回结果
+@router.put("/password")
+async def update_userpassword(user_data:UpdateUserPassword,users:User=Depends(get_current_user),db:AsyncSession=Depends(get_db)):
+    result=await user.update_password(db,users.username,user_data)
+    if result:
+        return response.success_response("密码修改成功",data=None)
+    else:
+        raise HTTPException(status_code=starlette.status.HTTP_400_BAD_REQUEST,detail="修改密码失败")

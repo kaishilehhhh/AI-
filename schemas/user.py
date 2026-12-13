@@ -42,3 +42,19 @@ class UserAuthResponse(BaseModel):
         from_attributes=True  #允许从orm模型属性获取数据，填充数据
     )
     
+#更新用户信息的数据模型
+class UpdateUserInfo(BaseModel):
+    nickname: str=None
+    avatar: str=None
+    gender: str=None
+    bio:str=None
+    phone:str=None
+
+#更新用户密码
+class UpdateUserPassword(BaseModel):
+    #接口文档里前端传的是驼峰命名（oldPassword/newPassword），所以用alias别名来接收
+    old_password:str=Field(...,alias="oldPassword")
+    new_password:str=Field(...,alias="newPassword")
+    model_config=ConfigDict(
+        populate_by_name=True  #允许用字段名（old_password）或别名（oldPassword）填充
+    )
