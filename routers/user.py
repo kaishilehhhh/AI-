@@ -55,7 +55,7 @@ async def login(login_user:UserRequest,db:AsyncSession=Depends(get_db)):
 async def get_user_info(user:User=Depends(get_current_user)):
     return response.success_response("获取用户信息成功",data=UserInforResponse.model_validate(user))
 
-
+#修改用户信息
 @router.put("/update")
 #验证token有效-》更新用户信息（用户提交的信息put-》用Pydantic来接受参数更新数据库）-》展示用户信息
 async def update_user_info(update_user:UpdateUserInfo,users:User=Depends(get_current_user),db:AsyncSession=Depends(get_db)):

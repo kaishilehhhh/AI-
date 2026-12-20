@@ -8,7 +8,7 @@
 from fastapi import FastAPI
 from pip._internal.network import auth
 
-from routers import news,user
+from routers import favorite, history, news,user
 from fastapi.middleware.cors import CORSMiddleware
 
 from utils.exception_handlers import register_exception_handlers
@@ -39,6 +39,8 @@ app.add_middleware(
 #路由挂载
 app.include_router(news.router)
 app.include_router(user.router)
+app.include_router(favorite.router)
+app.include_router(history.router)
 
 
 
