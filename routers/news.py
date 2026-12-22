@@ -3,6 +3,7 @@ from fastapi import APIRouter, Query, HTTPException
 from fastapi.params import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from crud import news_cache
 from config.db_config import get_db
 from crud.news import get_categories, get_news_list, get_news_count, get_news_detail, get_news_views, get_relatedNews
 
@@ -20,7 +21,7 @@ router=APIRouter(prefix="/api/news",tags=["news"])
 #Depends依赖注入用于处理全局多次会用到的重复的事情
 @router.get("/categories")
 async def categories(skip: int =0,limit: int=100,db:AsyncSession=Depends(get_db)):
-    categories= await get_categories(db,skip,limit)#参数传递的顺序问题注意
+    categories= await news_cache.get_categories(db,skip,limit)#参数传递的顺序问题注意
     return {
         "code":200,
         "message":"success",
@@ -39,7 +40,7 @@ async def get_newslist(
 ):
     #思路：首先是处理分页的规则-》获取新闻列表-》计算总量-》比较是否还有剩余
     offset=(page-1)*page_size#这是跳过的条数
-    news_list=await get_news_list(db,categoryid,offset,page_size)
+    news_list=await news_cache.get_news_list(db,categoryid,offset,page_size)
     news_count=await get_news_count(db,categoryid)
     has_more=(offset+len(news_list))<news_count
     return {

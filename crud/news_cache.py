@@ -1,9 +1,9 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from cache.news_cache import get_cache_category
+from cache.news_cache import get_cache_category, get_cache_news_list, set_cache_category, set_cache_news_list
 from models.news import Category, News
 from sqlalchemy import select, func, update
-
+from fastapi.encoders import jsonable_encoder
 
 #get方法来获得新闻分类数据，这里的db不是默认值，所以放到默认值的前面
 async def get_categories(db:AsyncSession,skip: int = 0, limit: int = 100):
@@ -15,12 +15,30 @@ async def get_categories(db:AsyncSession,skip: int = 0, limit: int = 100):
     stmt=select(Category).offset(skip).limit(limit)#查询语句，select()语句后面不能加all()
     result=await db.execute(stmt)#异步函数，执行必须加await
     #没有要先放到缓存中，再返回
-    return result.scalars().all()#返回所有就可以
+    category=result.scalars().all()#这个是ORM对象，需要转换成字典
+    if category:
+        category=jsonable_encoder(category)
+        await set_cache_category(category)
+    return category
 #获取新闻列表
 async def get_news_list(db:AsyncSession,category_id:int,skip: int = 0, limit: int = 100):
+    #旁路缓存策略
+    #先看缓存中有没有
+    #页码计算：skip=(page-1)*pagesize
+    page=skip//limit+1
+    cache_news_list=await get_cache_news_list(category_id,page,limit)#返回字典格式
+    if cache_news_list:
+        return cache_news_list
+    #没有就从数据库中查
     stmt=select(News).where(News.category_id==category_id).offset(skip).limit(limit)#skip是跳过几条，limit是列表有几条一共
     result=await db.execute(stmt)
-    return result.scalars().all()
+    result=result.scalars().all()#这个只是ORM对象，list[News对象]
+    if result:
+    #先存入缓存中
+        cache_news_list=jsonable_encoder(result)#变为字典
+        await set_cache_news_list(category_id,page,limit,cache_news_list)
+        return cache_news_list#和命中缓存时返回一样类型的数据
+    return result#没有数据时返回空列表（调用方会对它做len()，不能返回None）
 
 #查询每个分类的总量
 async def get_news_count(db:AsyncSession,category_id:int):
